@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Mymaps — РАС бар балаларға арналған оқу жолы</title>
+<link rel="icon" type="image/png" href="assets/img/emoji_u2b50.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ===== Токены (спокойная сине-зелёная гамма) ===== */
+:root{
+  --bg:#c4dbe0;            /* основной фон */
+  --bg-soft:#ddedf0;       /* светлый оттенок */
+  --panel:#f3f9fa;         /* карточки */
+  --ink:#22333b;           /* текст */
+  --ink-soft:#4a616b;      /* вторичный текст */
+  --teal:#2f6f7e;          /* акцент */
+  --teal-deep:#255b68;
+  --ok:#4c9a6a;            /* мягкий зелёный */
+  --ok-soft:#dff0e5;
+  --warm:#d9a441;          /* спокойный янтарный (без красного) */
+  --warm-soft:#f7ecd4;
+  --star:#f2b134;
+  --radius:24px;
+  --radius-s:16px;
+  --shadow:0 6px 18px rgba(34,51,59,.12);
+  --shadow-soft:0 3px 10px rgba(34,51,59,.08);
+  --anim:1;                /* интенсивность анимации */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Nunito','Segoe UI',system-ui,sans-serif;
+  background:linear-gradient(160deg,var(--bg-soft),var(--bg));
+  color:var(--ink);
+  min-height:100dvh;
+  -webkit-tap-highlight-color:transparent;
+  font-size:18px;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:12px}
+
+/* ===== Верхняя панель (одинаковая на всех экранах) ===== */
+#topbar{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 16px;
+  background:rgba(221,237,240,.92);backdrop-filter:blur(8px);
+  border-bottom:2px solid rgba(34,51,59,.07);
+}
+@media (max-width:560px){ #topbar .brand{display:none} }
+#topbar .brand{font-weight:900;font-size:24px;color:var(--teal-deep);letter-spacing:.5px;margin-right:6px}
+#topbar .brand span{color:var(--star)}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--panel);border-radius:999px;padding:8px 14px;
+  font-weight:800;font-size:16px;color:var(--ink-soft);
+  box-shadow:var(--shadow-soft);white-space:nowrap;
+}
+#star-chip{color:var(--ink);font-size:18px}
+#star-chip b{color:var(--star);font-size:20px}
+.topbar-spacer{flex:1}
+.icon-btn{
+  width:52px;height:52px;border-radius:16px;background:var(--panel);flex:none;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;box-shadow:var(--shadow-soft);
+  transition:transform .18s ease, background .18s ease;
+}
+.icon-btn:hover{background:#fff;transform:translateY(-2px)}
+.icon-btn:active{transform:scale(.94)}
+.icon-btn svg{width:26px;height:26px;fill:var(--teal-deep)}
+.icon-btn.off svg{fill:#9db4ba}
+
+/* ===== Экраны ===== */
+main{max-width:1080px;margin:0 auto;padding:26px 18px 60px}
+.screen{display:none;animation:screenIn calc(.35s * var(--anim)) ease both}
+.screen.active{display:block}
+@keyframes screenIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen{animation:none}}
+
+.screen-title{font-size:clamp(26px,4vw,36px);font-weight:900;margin:8px 0 4px}
+.screen-title img{width:44px;height:44px;vertical-align:-9px;margin-right:8px;object-fit:contain}
+.screen-sub{color:var(--ink-soft);font-size:18px;margin-bottom:22px}
+
+/* ===== Большие детские кнопки ===== */
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.big-btn{
+  background:var(--panel);border-radius:var(--radius);
+  padding:28px 22px;min-height:150px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  box-shadow:var(--shadow);text-align:center;
+  transition:transform calc(.2s * var(--anim)) ease, box-shadow .2s ease, background .2s ease;
+  border:3px solid transparent;
+}
+.big-btn:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(34,51,59,.16);background:#fff}
+.big-btn:active{transform:scale(.97)}
+.big-btn .big-ico{font-size:56px;line-height:1;filter:saturate(.9)}
+.big-btn .big-label{font-size:24px;font-weight:900}
+.big-btn .big-desc{font-size:15px;color:var(--ink-soft);font-weight:600}
+.big-btn.accent{background:var(--teal);color:#fff}
+.big-btn.accent .big-desc{color:rgba(255,255,255,.85)}
+
+/* ===== Карточки заданий ===== */
+.task-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.task-card{
+  background:var(--panel);border-radius:var(--radius);padding:24px 18px;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  box-shadow:var(--shadow);text-align:center;
+  transition:transform calc(.2s * var(--anim)) ease, box-shadow .2s ease;
+  border:3px solid transparent;position:relative;
+}
+.task-card:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(34,51,59,.16)}
+.task-card:active{transform:scale(.97)}
+.task-card .t-ico{font-size:60px;line-height:1;filter:saturate(.9)}
+.task-card .t-name{font-size:22px;font-weight:900}
+.task-card .t-done{position:absolute;top:10px;right:10px;background:var(--ok-soft);color:var(--ok);
+  border-radius:999px;padding:4px 10px;font-size:14px;font-weight:800}
+.task-card.current{border-color:var(--star);box-shadow:0 0 0 4px rgba(242,177,52,.25),var(--shadow)}
+
+/* ===== Панель задания ===== */
+.task-shell{
+  background:var(--panel);border-radius:var(--radius);
+  padding:clamp(18px,3vw,34px);box-shadow:var(--shadow);
+}
+.instruction-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+#instruction{
+  flex:1;min-width:220px;font-size:clamp(22px,3vw,30px);font-weight:900;line-height:1.3;
+  background:var(--bg-soft);border-radius:var(--radius-s);padding:16px 20px;
+}
+.speak-btn{
+  width:64px;height:64px;border-radius:18px;background:var(--teal);flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .15s ease, background .15s ease;
+}
+.speak-btn:hover{background:var(--teal-deep)}
+.speak-btn:active{transform:scale(.92)}
+.speak-btn svg{width:32px;height:32px;fill:#fff}
+
+.task-area{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start;min-height:220px}
+
+/* Карточки-картинки в заданиях */
+.p-card{
+  background:#fff;border-radius:var(--radius-s);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  box-shadow:var(--shadow-soft);
+  transition:transform calc(.2s * var(--anim)) ease, box-shadow .2s ease, opacity .2s ease;
+  border:3px solid transparent;user-select:none;
+  width:calc(110px * var(--imgscale,1));height:calc(110px * var(--imgscale,1));
+}
+.p-card .p-emoji{font-size:calc(52px * var(--imgscale,1));line-height:1;filter:saturate(.9)}
+.p-card .p-name{font-size:calc(15px * var(--imgscale,1));font-weight:800;color:var(--ink-soft)}
+.p-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.p-card:active{transform:scale(.95)}
+.p-card.selected{border-color:var(--teal);box-shadow:0 0 0 4px rgba(47,111,126,.2)}
+.p-card.found{border-color:var(--ok);background:var(--ok-soft)}
+.p-card.locked{border-color:var(--ok);background:var(--ok-soft);opacity:.95}
+.p-card.hintflash{border-color:var(--star);box-shadow:0 0 0 6px rgba(242,177,52,.35)}
+.p-card.face-down{transform:rotateY(180deg)}
+.p-card.wrong-shake{animation:gentleShake calc(.4s * var(--anim)) ease}
+@keyframes gentleShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+/* Зоны групп */
+.drop-zone{
+  flex:1;min-width:240px;min-height:240px;
+  border:4px dashed rgba(47,111,126,.4);border-radius:var(--radius);
+  background:rgba(221,237,240,.6);
+  display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px;
+  transition:background .2s ease, border-color .2s ease;
+}
+.drop-zone .zone-title{font-size:24px;font-weight:900}
+.drop-zone .zone-emoji{font-size:44px}
+.drop-zone .zone-items{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.drop-zone.over{border-color:var(--teal);background:var(--bg-soft)}
+.drop-zone.good{border-color:var(--ok);background:var(--ok-soft)}
+
+/* Кнопки управления заданием */
+.task-controls{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px;justify-content:center}
+.ctl-btn{
+  min-height:64px;padding:14px 26px;border-radius:18px;
+  font-size:20px;font-weight:900;
+  background:#fff;box-shadow:var(--shadow-soft);color:var(--ink);
+  display:inline-flex;align-items:center;gap:10px;
+  transition:transform .15s ease, background .15s ease;
+}
+.ctl-btn:hover{background:var(--bg-soft)}
+.ctl-btn:active{transform:scale(.95)}
+.ctl-btn.primary{background:var(--teal);color:#fff}
+.ctl-btn.primary:hover{background:var(--teal-deep)}
+.ctl-btn.starred{background:var(--star);color:#fff}
+.ctl-btn svg{width:24px;height:24px;fill:currentColor}
+
+/* ===== Оверлей обратной связи ===== */
+#feedback{
+  position:fixed;inset:0;z-index:100;display:none;
+  align-items:center;justify-content:center;padding:20px;
+  background:rgba(34,51,59,.28);
+}
+#feedback.show{display:flex}
+.fb-card{
+  background:var(--panel);border-radius:28px;padding:36px 44px;text-align:center;
+  box-shadow:0 18px 50px rgba(34,51,59,.3);max-width:420px;width:100%;
+  animation:fbIn calc(.4s * var(--anim)) cubic-bezier(.2,.9,.3,1.2) both;
+}
+@keyframes fbIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+.fb-card .fb-ico{font-size:74px;line-height:1}
+.fb-card .fb-text{font-size:30px;font-weight:900;margin:14px 0 6px}
+.fb-card.ok .fb-text{color:var(--ok)}
+.fb-card.try .fb-text{color:var(--warm)}
+.fb-card .fb-sub{color:var(--ink-soft);font-size:18px;margin-bottom:20px}
+.fb-stars{font-size:34px;letter-spacing:6px;margin-bottom:16px;min-height:44px}
+.fb-stars .st{display:inline-block;color:var(--star);opacity:0;transform:scale(.3);
+  animation:starPop calc(.5s * var(--anim)) ease forwards;text-shadow:0 0 14px rgba(242,177,52,.55)}
+@keyframes starPop{to{opacity:1;transform:scale(1)}}
+.fb-card .ctl-btn{width:100%;justify-content:center}
+
+/* ===== Маршрут ===== */
+.route-track{display:flex;flex-direction:column;gap:0;max-width:640px;margin:0 auto}
+.route-step{display:flex;gap:18px;align-items:flex-start;position:relative;padding-bottom:26px}
+.route-step::before{
+  content:"";position:absolute;left:31px;top:64px;bottom:0;width:5px;
+  background:rgba(47,111,126,.25);border-radius:3px;
+}
+.route-step:last-child::before{display:none}
+.route-dot{
+  width:64px;height:64px;border-radius:50%;flex:none;z-index:1;
+  background:#fff;border:4px solid rgba(47,111,126,.3);
+  display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:var(--ink-soft);
+}
+.route-step.done .route-dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.route-step.now .route-dot{background:var(--star);border-color:var(--star);color:#fff;animation:softPulse calc(2.4s * var(--anim)) ease-in-out infinite}
+@keyframes softPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,177,52,.4)}50%{box-shadow:0 0 0 12px rgba(242,177,52,0)}}
+.route-body{background:var(--panel);border-radius:var(--radius-s);padding:16px 20px;flex:1;box-shadow:var(--shadow-soft)}
+.route-body .r-name{font-size:22px;font-weight:900}
+.route-body .r-status{color:var(--ink-soft);font-size:15px;font-weight:700;margin-top:2px}
+.route-step.now .route-body{border:3px solid var(--star)}
+
+/* ===== Успехи ===== */
+.success-hero{background:var(--panel);border-radius:var(--radius);padding:34px;text-align:center;box-shadow:var(--shadow)}
+.success-hero .big-stars{font-size:56px;color:var(--star);text-shadow:0 0 18px rgba(242,177,52,.5);font-weight:900}
+.badge-row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:22px}
+.badge{
+  background:#fff;border-radius:18px;padding:16px 20px;text-align:center;min-width:150px;
+  box-shadow:var(--shadow-soft);border:3px solid transparent;
+}
+.badge.earned{border-color:var(--star);background:var(--warm-soft)}
+.badge .b-ico{font-size:40px}
+.badge .b-name{font-weight:900;margin-top:6px}
+.badge.locked{opacity:.55;filter:grayscale(.6)}
+.badge.locked .b-ico{filter:grayscale(1)}
+
+/* ===== Отдых ===== */
+#screen-rest{text-align:center}
+.breath-wrap{display:flex;flex-direction:column;align-items:center;gap:26px;padding:30px 0}
+.breath-circle{
+  width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle at 50% 42%, var(--bg-soft), var(--teal));
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:26px;font-weight:900;text-align:center;padding:20px;
+  animation:breathe 8s ease-in-out infinite;
+  box-shadow:0 10px 40px rgba(47,111,126,.35);
+}
+@keyframes breathe{0%,100%{transform:scale(.82)}50%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.breath-circle{animation:none}}
+
+/* ===== Анализ ребёнка ===== */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.stat-card{background:var(--panel);border-radius:var(--radius-s);padding:20px;box-shadow:var(--shadow-soft);text-align:center}
+.stat-card .s-val{font-size:36px;font-weight:900;color:var(--teal-deep)}
+.stat-card .s-lbl{font-size:15px;color:var(--ink-soft);font-weight:700;margin-top:4px}
+.reco-box{background:var(--panel);border-left:6px solid var(--teal);border-radius:var(--radius-s);
+  padding:18px 22px;margin-top:16px;box-shadow:var(--shadow-soft);font-size:17px}
+.reco-box.warn{border-left-color:var(--warm);background:var(--warm-soft)}
+.reco-box b{display:block;margin-bottom:6px;font-size:18px}
+canvas.chart{width:100%;height:280px;background:var(--panel);border-radius:var(--radius-s);box-shadow:var(--shadow-soft)}
+
+/* ===== Панель педагога ===== */
+.teacher-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.t-tab{padding:12px 20px;border-radius:14px;background:var(--panel);font-weight:800;font-size:16px;
+  box-shadow:var(--shadow-soft);transition:background .15s ease,color .15s ease}
+.t-tab.active{background:var(--teal);color:#fff}
+.t-panel{display:none}
+.t-panel.active{display:block}
+table.t-table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:var(--radius-s);
+  overflow:hidden;box-shadow:var(--shadow-soft);font-size:15px}
+.t-table th{background:var(--teal);color:#fff;text-align:left;padding:12px 14px;font-weight:800;white-space:nowrap}
+.t-table td{padding:11px 14px;border-top:1px solid rgba(34,51,59,.07);vertical-align:top}
+.t-table tr:hover td{background:var(--bg-soft)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px;align-items:flex-end}
+.filters label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:800;color:var(--ink-soft)}
+select,input[type="text"],input[type="password"],input[type="date"],textarea{
+  font-family:inherit;font-size:16px;padding:11px 14px;border-radius:12px;
+  border:2px solid rgba(34,51,59,.15);background:#fff;color:var(--ink);min-height:48px;
+}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--teal)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.form-card{background:var(--panel);border-radius:var(--radius-s);padding:22px;box-shadow:var(--shadow-soft)}
+.form-card h3{margin-bottom:14px;font-size:20px}
+.rate-row{display:flex;gap:8px;margin:8px 0 14px}
+.rate-btn{width:52px;height:52px;border-radius:12px;background:#fff;font-weight:900;font-size:19px;
+  box-shadow:var(--shadow-soft);border:3px solid transparent;transition:all .15s ease}
+.rate-btn.on{background:var(--teal);color:#fff;border-color:var(--teal-deep)}
+.small-btn{padding:10px 18px;border-radius:12px;background:var(--teal);color:#fff;font-weight:800;font-size:15px;
+  min-height:46px;transition:background .15s ease}
+.small-btn:hover{background:var(--teal-deep)}
+.small-btn.ghost{background:var(--panel);color:var(--ink);box-shadow:var(--shadow-soft)}
+.small-btn.ghost:hover{background:#fff}
+.obs-item{background:var(--panel);border-radius:var(--radius-s);padding:16px 20px;box-shadow:var(--shadow-soft);margin-bottom:12px;font-size:15px}
+.obs-item .obs-head{font-weight:900;margin-bottom:6px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:800;background:var(--bg-soft);color:var(--teal-deep)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warm{background:var(--warm-soft);color:#9a7320}
+
+/* ===== Помощь ===== */
+.help-card{background:var(--panel);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);
+  max-width:640px;font-size:19px;line-height:1.6}
+.help-card h3{margin:14px 0 6px;font-size:22px}
+.help-card p{color:var(--ink-soft);font-weight:600}
+
+/* ===== Профили ===== */
+.profile-list{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:24px}
+.profile-chip{
+  padding:18px 26px;border-radius:18px;background:var(--panel);font-size:21px;font-weight:900;
+  box-shadow:var(--shadow-soft);border:3px solid transparent;transition:all .15s ease;
+}
+.profile-chip:hover{border-color:var(--teal)}
+.profile-chip:active{transform:scale(.96)}
+
+/* ===== Настройки ===== */
+#settings-modal{
+  position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;
+  background:rgba(34,51,59,.32);padding:20px;
+}
+#settings-modal.show{display:flex}
+.modal-card{background:var(--panel);border-radius:var(--radius);padding:30px;max-width:520px;width:100%;
+  box-shadow:0 18px 50px rgba(34,51,59,.3);max-height:90dvh;overflow:auto;animation:fbIn .3s ease both}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid rgba(34,51,59,.08)}
+.set-row label{font-weight:800;font-size:17px}
+.set-row .hint{font-size:13px;color:var(--ink-soft);font-weight:600;display:block}
+.switch{width:64px;height:36px;border-radius:999px;background:#b9cdd2;position:relative;transition:background .2s ease;flex:none}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s ease;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.switch.on{background:var(--teal)}
+.switch.on::after{left:32px}
+.seg{display:flex;gap:8px}
+.seg button{padding:9px 16px;border-radius:12px;background:#fff;font-weight:800;font-size:14px;box-shadow:var(--shadow-soft);border:2px solid transparent}
+.seg button.on{background:var(--teal);color:#fff}
+
+/* ===== Тост ===== */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);z-index:200;
+  background:var(--ink);color:#fff;padding:13px 24px;border-radius:14px;font-weight:800;font-size:16px;
+  opacity:0;pointer-events:none;transition:all .25s ease;box-shadow:var(--shadow)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===== Картинки вместо эмодзи ===== */
+.p-card img{width:72%;height:auto;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(34,51,59,.18))}
+.p-card .p-name{margin-top:2px}
+.big-btn .big-ico img,.task-card .t-ico img,.badge .b-ico img,.fb-card .fb-ico img{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(34,51,59,.15))}
+.zone-emoji img{width:52px;height:52px;object-fit:contain}
+.chip img{width:22px;height:22px;vertical-align:-4px}
+#star-chip b{color:var(--star)}
+
+/* ===== Парящие украшения на главной ===== */
+.deco-layer{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.deco{position:absolute;opacity:.35;animation:drift calc(14s * var(--anim)) ease-in-out infinite alternate}
+.deco img{width:100%;height:100%;object-fit:contain}
+@keyframes drift{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-26px) rotate(5deg)}}
+main{position:relative;z-index:1}
+
+/* ===== Звёздный взрыв при награде ===== */
+.burst-star{position:fixed;z-index:150;font-size:22px;color:var(--star);pointer-events:none;
+  text-shadow:0 0 10px rgba(242,177,52,.6);animation:burst calc(.9s * var(--anim)) ease-out forwards}
+@keyframes burst{from{opacity:1;transform:translate(0,0) scale(.6) rotate(0)}
+  to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.3) rotate(120deg)}}
+
+/* ===== Фэнтезийная карта маршрута ===== */
+.map-wrap{background:linear-gradient(180deg,#bfe3ee 0%,#d8ecf3 45%,#cfe8d8 100%);
+  border-radius:var(--radius);box-shadow:var(--shadow);padding:10px;position:relative;overflow:hidden}
+.map-wrap svg{display:block;width:100%;height:auto}
+.map-title{position:absolute;top:14px;left:20px;font-size:22px;font-weight:900;color:#2c4a56;
+  background:rgba(255,255,255,.75);padding:6px 16px;border-radius:999px;box-shadow:var(--shadow-soft)}
+.cloud{animation:cloudMove calc(30s * var(--anim)) linear infinite}
+.cloud.c2{animation-duration:calc(38s * var(--anim));animation-delay:-12s}
+.cloud.c3{animation-duration:calc(46s * var(--anim));animation-delay:-25s}
+@keyframes cloudMove{from{transform:translateX(-140px)}to{transform:translateX(1140px)}}
+.sun-pulse{animation:sunGlow calc(5s * var(--anim)) ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}
+@keyframes sunGlow{from{opacity:.85;transform:scale(1)}to{opacity:1;transform:scale(1.06)}}
+.water-shine{animation:waterShine calc(4s * var(--anim)) ease-in-out infinite alternate}
+@keyframes waterShine{from{opacity:.25}to{opacity:.6}}
+.flag-wave{animation:flagWaving calc(2.2s * var(--anim)) ease-in-out infinite alternate;transform-origin:left center;transform-box:fill-box}
+@keyframes flagWaving{from{transform:skewY(-3deg)}to{transform:skewY(4deg)}}
+.st-now .halo{animation:haloPulse calc(2s * var(--anim)) ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes haloPulse{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.35);opacity:.25}}
+.st-now .bob{animation:bob calc(1.8s * var(--anim)) ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-9px)}}
+.sparkle{animation:twinkle calc(1.6s * var(--anim)) ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}
+@keyframes twinkle{from{opacity:.15;transform:scale(.7)}to{opacity:1;transform:scale(1.15)}}
+.bird{animation:birdFly calc(18s * var(--anim)) linear infinite}
+.bird.b2{animation-duration:calc(24s * var(--anim));animation-delay:-9s}
+@keyframes birdFly{from{transform:translateX(-80px) translateY(0)}50%{transform:translateX(500px) translateY(-24px)}to{transform:translateX(1080px) translateY(6px)}}
+.map-station{cursor:pointer}
+.map-station:hover .st-body{filter:brightness(1.06)}
+.map-station:focus-visible{outline:3px solid var(--teal);outline-offset:4px;border-radius:16px}
+.map-legend{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:14px}
+.map-legend .lg{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:999px;
+  padding:8px 16px;font-weight:800;font-size:15px;box-shadow:var(--shadow-soft)}
+.map-legend .lg img{width:26px;height:26px}
+
+/* ===== ПЕРЕВОРОТ карточек (найди пару) ===== */
+.flip-scene{perspective:700px}
+.p-card{transform-style:preserve-3d;position:relative}
+.p-card .card-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.p-card .card-back{position:absolute;inset:0;border-radius:inherit;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 42%, #3d8a9c, var(--teal));transform:rotateY(180deg)}
+.p-card .card-back span{width:46%;height:46%;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center}
+.p-card.flipped{transform:rotateY(180deg)}
+.p-card{transition:transform calc(.45s * var(--anim)) cubic-bezier(.3,.8,.4,1.1), box-shadow .2s ease, opacity .2s ease}
+
+/* ===== ПОП при верном ответе ===== */
+.p-card.pop{animation:cardPop calc(.55s * var(--anim)) cubic-bezier(.3,1.4,.5,1) both}
+@keyframes cardPop{0%{transform:scale(1)}40%{transform:scale(1.14) rotate(2deg)}70%{transform:scale(.96)}100%{transform:scale(1)}}
+.p-card.found::before{content:"";position:absolute;inset:-6px;border-radius:20px;border:4px solid var(--ok);opacity:0;
+  animation:foundGlow calc(.9s * var(--anim)) ease-out both;pointer-events:none}
+@keyframes foundGlow{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.15)}}
+
+/* ===== Покачивание иконок и появление карточек ===== */
+.big-btn .big-ico{animation:iconFloat calc(3.6s * var(--anim)) ease-in-out infinite alternate}
+.big-btn:nth-child(2n) .big-ico{animation-delay:-1.6s}
+.big-btn:nth-child(3n) .big-ico{animation-delay:-2.4s}
+@keyframes iconFloat{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-7px) rotate(3deg)}}
+.menu-grid .big-btn,.task-grid .task-card{animation:riseIn calc(.5s * var(--anim)) cubic-bezier(.2,.8,.3,1) both}
+.menu-grid .big-btn:nth-child(2){animation-delay:.06s}.menu-grid .big-btn:nth-child(3){animation-delay:.12s}
+.menu-grid .big-btn:nth-child(4){animation-delay:.18s}.menu-grid .big-btn:nth-child(5){animation-delay:.24s}
+.menu-grid .big-btn:nth-child(6){animation-delay:.3s}
+.task-grid .task-card:nth-child(2){animation-delay:.07s}.task-grid .task-card:nth-child(3){animation-delay:.14s}
+.task-grid .task-card:nth-child(4){animation-delay:.21s}.task-grid .task-card:nth-child(5){animation-delay:.28s}
+@keyframes riseIn{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
+
+/* ===== Бабочки и детали карты ===== */
+.butterfly{animation:flutter calc(7s * var(--anim)) ease-in-out infinite alternate}
+.butterfly.bf2{animation-duration:calc(9s * var(--anim));animation-delay:-4s}
+@keyframes flutter{0%{transform:translate(0,0) rotate(-6deg)}30%{transform:translate(26px,-22px) rotate(8deg)}
+  60%{transform:translate(-14px,-38px) rotate(-10deg)}100%{transform:translate(18px,-10px) rotate(6deg)}}
+.flower-sway{animation:sway calc(3.4s * var(--anim)) ease-in-out infinite alternate;transform-origin:bottom center;transform-box:fill-box}
+.flower-sway:nth-of-type(2n){animation-delay:-1.2s}
+.flower-sway:nth-of-type(3n){animation-delay:-2.1s}
+@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.smoke{animation:smokeUp calc(4s * var(--anim)) ease-out infinite;opacity:0}
+@keyframes smokeUp{0%{transform:translateY(0);opacity:.7}100%{transform:translateY(-30px);opacity:0}}
+.wheel{animation:wheelSpin calc(6s * var(--anim)) linear infinite;transform-origin:center;transform-box:fill-box}
+@keyframes wheelSpin{to{transform:rotate(360deg)}}
+
+/* ===== Печать анализа */
+@media print{
+  #topbar,.teacher-tabs,.no-print{display:none !important}
+  body{background:#fff}
+}
+.empty-note{background:var(--panel);border-radius:var(--radius-s);padding:30px;text-align:center;
+  color:var(--ink-soft);font-weight:700;box-shadow:var(--shadow-soft)}
+</style>
+</head>
+<body>
+<div class="deco-layer" id="deco-layer"></div>
+
+<header id="topbar">
+  <button class="brand" id="btn-brand" aria-label="Mymaps">Mymaps<span>.</span></button>
+  <span class="chip" id="child-chip" title="Баланың коды">—</span>
+  <span class="chip" id="star-chip" title="Жұлдыздар"><img src="assets/img/emoji_u2b50.png" alt="★" onerror="this.outerHTML='★'"> <b id="star-count">0</b></span>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="btn-sound" title="Звук вкл/выкл" aria-label="Звук"></button>
+  <button class="icon-btn" id="btn-settings" title="Настройки" aria-label="Настройки"></button>
+  <button class="icon-btn" id="btn-home" title="Домой" aria-label="Домой"></button>
+</header>
+
+<main id="main"></main>
+
+<div id="feedback" role="alert"></div>
+
+<div id="settings-modal" role="dialog" aria-modal="true" aria-label="Настройки">
+  <div class="modal-card">
+    <h2 style="font-size:26px;margin-bottom:8px">Баптаулар</h2>
+    <div class="set-row">
+      <label>Дыбыс және дауыстау<span class="hint">Тапсырмаларды дауыспен сүйемелдеу</span></label>
+      <button class="switch on" id="set-sound" aria-label="Дыбыс"></button>
+    </div>
+    <div class="set-row">
+      <label>Нұсқауды автоматты оқу<span class="hint">Ашылғанда нұсқау өзі оқылады</span></label>
+      <button class="switch on" id="set-auto" aria-label="Автооқу"></button>
+    </div>
+    <div class="set-row">
+      <label>Сөйлеу жылдамдығы<span class="hint">Баяуырақ — жақсырақ түсіну үшін</span></label>
+      <div class="seg" id="set-rate">
+        <button data-v="0.7">Баяу</button>
+        <button data-v="0.85" class="on">Қалыпты</button>
+        <button data-v="1">Жылдам</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <label>Анимация<span class="hint">Жұмсақ немесе орташа өрнектілік</span></label>
+      <div class="seg" id="set-anim">
+        <button data-v="soft">Тыныш</button>
+        <button data-v="medium" class="on">Орташа</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <label>Суреттер өлшемі<span class="hint">Үлкенірек — басу оңайырақ</span></label>
+      <div class="seg" id="set-imgsize">
+        <button data-v="1" class="on">Қалыпты</button>
+        <button data-v="1.3">Үлкен</button>
+      </div>
+    </div>
+    <div style="margin-top:20px;display:flex;gap:10px;justify-content:flex-end">
+      <button class="small-btn ghost" id="set-close">Жабу</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="src/phrases.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
